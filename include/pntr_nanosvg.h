@@ -82,8 +82,8 @@ extern "C" {
  * Load an SVG file from disk.
  *
  * @param fileName Path to the SVG file to load.
- * @param units Length units to use when parsing (e.g. "px", "pt", "mm").
- * @param dpi Dots-per-inch used for unit conversion.
+ * @param units Length units to use when parsing (e.g. "px", "pt", "mm"). Defaults to "px" when NULL.
+ * @param dpi Dots-per-inch used for unit conversion. Defaults to 96 when not positive.
  * @return Parsed SVG image, or NULL on failure. Free with pntr_unload_nanosvg().
  */
 PNTR_NANOSVG_API NSVGimage* pntr_load_nanosvg(const char* fileName, const char* units, float dpi);
@@ -93,8 +93,8 @@ PNTR_NANOSVG_API NSVGimage* pntr_load_nanosvg(const char* fileName, const char* 
  *
  * @param fileData Pointer to the raw SVG data.
  * @param dataSize Size of the data buffer in bytes.
- * @param units Length units to use when parsing (e.g. "px", "pt", "mm").
- * @param dpi Dots-per-inch used for unit conversion.
+ * @param units Length units to use when parsing (e.g. "px", "pt", "mm"). Defaults to "px" when NULL.
+ * @param dpi Dots-per-inch used for unit conversion. Defaults to 96 when not positive.
  * @return Parsed SVG image, or NULL on failure. Free with pntr_unload_nanosvg().
  */
 PNTR_NANOSVG_API NSVGimage* pntr_load_nanosvg_from_memory(const unsigned char* fileData, unsigned int dataSize, const char* units, float dpi);
@@ -147,8 +147,8 @@ PNTR_NANOSVG_API void pntr_draw_nanosvg_ex(pntr_image* dst, NSVGimage* svg, int 
  * The output image uses the SVG's natural pixel dimensions.
  *
  * @param fileName Path to the SVG file to load.
- * @param units Length units to use when parsing (e.g. "px", "pt", "mm").
- * @param dpi Dots-per-inch used for unit conversion.
+ * @param units Length units to use when parsing (e.g. "px", "pt", "mm"). Defaults to "px" when NULL.
+ * @param dpi Dots-per-inch used for unit conversion. Defaults to 96 when not positive.
  * @return New pntr_image on success, or NULL on failure. Free with pntr_unload_image().
  */
 PNTR_NANOSVG_API pntr_image* pntr_load_image_nanosvg(const char* fileName, const char* units, float dpi);
@@ -161,8 +161,8 @@ PNTR_NANOSVG_API pntr_image* pntr_load_image_nanosvg(const char* fileName, const
  *
  * @param fileData Pointer to the raw SVG data.
  * @param dataSize Size of the data buffer in bytes.
- * @param units Length units to use when parsing (e.g. "px", "pt", "mm").
- * @param dpi Dots-per-inch used for unit conversion.
+ * @param units Length units to use when parsing (e.g. "px", "pt", "mm"). Defaults to "px" when NULL.
+ * @param dpi Dots-per-inch used for unit conversion. Defaults to 96 when not positive.
  * @return New pntr_image on success, or NULL on failure. Free with pntr_unload_image().
  */
 PNTR_NANOSVG_API pntr_image* pntr_load_image_nanosvg_from_memory(const unsigned char* fileData, unsigned int dataSize, const char* units, float dpi);
@@ -206,6 +206,14 @@ PNTR_NANOSVG_API NSVGimage* pntr_load_nanosvg_from_memory(const unsigned char* f
     }
     PNTR_MEMCPY(copy, fileData, dataSize);
     copy[dataSize] = '\0';
+
+    // nsvgParse dereferences units, so fall back to sensible defaults
+    if (units == NULL) {
+        units = "px";
+    }
+    if (dpi <= 0.0f) {
+        dpi = 96.0f;
+    }
 
     NSVGimage* svg = nsvgParse(copy, units, dpi);
     PNTR_FREE(copy);

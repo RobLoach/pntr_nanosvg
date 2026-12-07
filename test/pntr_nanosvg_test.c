@@ -187,6 +187,15 @@ int main(void) {
         assert(svg == NULL);
     }
 
+    // pntr_load_nanosvg_from_memory defaults NULL units and non-positive dpi
+    {
+        NSVGimage* svg = pntr_load_nanosvg_from_memory((const unsigned char*)redSquare, (unsigned int)strlen(redSquare), NULL, 0.0f);
+        assert(svg != NULL);
+        assert(svg->width == 10.0f);
+        assert(svg->height == 10.0f);
+        pntr_unload_nanosvg(svg);
+    }
+
     // pntr_load_image_nanosvg_from_memory
     {
         pntr_image* image = pntr_load_image_nanosvg_from_memory((const unsigned char*)redSquare, (unsigned int)strlen(redSquare), "px", 96.0f);
