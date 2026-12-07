@@ -84,7 +84,7 @@ extern "C" {
  * @param fileName Path to the SVG file to load.
  * @param units Length units to use when parsing (e.g. "px", "pt", "mm"). Defaults to "px" when NULL.
  * @param dpi Dots-per-inch used for unit conversion. Defaults to 96 when not positive.
- * @return Parsed SVG image, or NULL on failure. Free with pntr_unload_nanosvg().
+ * @return Parsed SVG image, or NULL on failure with the reason in pntr_get_error(). Free with pntr_unload_nanosvg().
  */
 PNTR_NANOSVG_API NSVGimage* pntr_load_nanosvg(const char* fileName, const char* units, float dpi);
 
@@ -95,7 +95,7 @@ PNTR_NANOSVG_API NSVGimage* pntr_load_nanosvg(const char* fileName, const char* 
  * @param dataSize Size of the data buffer in bytes.
  * @param units Length units to use when parsing (e.g. "px", "pt", "mm"). Defaults to "px" when NULL.
  * @param dpi Dots-per-inch used for unit conversion. Defaults to 96 when not positive.
- * @return Parsed SVG image, or NULL on failure. Free with pntr_unload_nanosvg().
+ * @return Parsed SVG image, or NULL on failure with the reason in pntr_get_error(). Free with pntr_unload_nanosvg().
  */
 PNTR_NANOSVG_API NSVGimage* pntr_load_nanosvg_from_memory(const unsigned char* fileData, unsigned int dataSize, const char* units, float dpi);
 
@@ -111,7 +111,7 @@ PNTR_NANOSVG_API void pntr_unload_nanosvg(NSVGimage* svg);
  *
  * @param svg SVG image to rasterize.
  * @param scale Uniform scale factor applied to the SVG's natural size (1.0f = native size).
- * @return New pntr_image on success, or NULL on failure. Free with pntr_unload_image().
+ * @return New pntr_image on success, or NULL on failure with the reason in pntr_get_error(). Free with pntr_unload_image().
  */
 PNTR_NANOSVG_API pntr_image* pntr_gen_image_nanosvg(NSVGimage* svg, float scale);
 
@@ -149,7 +149,7 @@ PNTR_NANOSVG_API void pntr_draw_nanosvg_ex(pntr_image* dst, NSVGimage* svg, int 
  * @param fileName Path to the SVG file to load.
  * @param units Length units to use when parsing (e.g. "px", "pt", "mm"). Defaults to "px" when NULL.
  * @param dpi Dots-per-inch used for unit conversion. Defaults to 96 when not positive.
- * @return New pntr_image on success, or NULL on failure. Free with pntr_unload_image().
+ * @return New pntr_image on success, or NULL on failure with the reason in pntr_get_error(). Free with pntr_unload_image().
  */
 PNTR_NANOSVG_API pntr_image* pntr_load_image_nanosvg(const char* fileName, const char* units, float dpi);
 
@@ -163,7 +163,7 @@ PNTR_NANOSVG_API pntr_image* pntr_load_image_nanosvg(const char* fileName, const
  * @param dataSize Size of the data buffer in bytes.
  * @param units Length units to use when parsing (e.g. "px", "pt", "mm"). Defaults to "px" when NULL.
  * @param dpi Dots-per-inch used for unit conversion. Defaults to 96 when not positive.
- * @return New pntr_image on success, or NULL on failure. Free with pntr_unload_image().
+ * @return New pntr_image on success, or NULL on failure with the reason in pntr_get_error(). Free with pntr_unload_image().
  */
 PNTR_NANOSVG_API pntr_image* pntr_load_image_nanosvg_from_memory(const unsigned char* fileData, unsigned int dataSize, const char* units, float dpi);
 
@@ -196,13 +196,13 @@ PNTR_NANOSVG_API NSVGimage* pntr_load_nanosvg(const char* fileName, const char* 
 
 PNTR_NANOSVG_API NSVGimage* pntr_load_nanosvg_from_memory(const unsigned char* fileData, unsigned int dataSize, const char* units, float dpi) {
     if (fileData == NULL || dataSize == 0) {
-        return NULL;
+        return (NSVGimage*)pntr_set_error(PNTR_ERROR_INVALID_ARGS);
     }
 
     // nsvgParse modifies its input, so work on a copy
     char* copy = (char*)PNTR_MALLOC(dataSize + 1);
     if (copy == NULL) {
-        return NULL;
+        return (NSVGimage*)pntr_set_error(PNTR_ERROR_NO_MEMORY);
     }
     PNTR_MEMCPY(copy, fileData, dataSize);
     copy[dataSize] = '\0';
@@ -217,6 +217,9 @@ PNTR_NANOSVG_API NSVGimage* pntr_load_nanosvg_from_memory(const unsigned char* f
 
     NSVGimage* svg = nsvgParse(copy, units, dpi);
     PNTR_FREE(copy);
+    if (svg == NULL) {
+        return (NSVGimage*)pntr_set_error(PNTR_ERROR_INVALID_DATA);
+    }
     return svg;
 }
 
@@ -256,12 +259,14 @@ PNTR_NANOSVG_API void pntr_draw_nanosvg_ex(pntr_image* dst, NSVGimage* svg, int 
 
     NSVGrasterizer* rast = nsvgCreateRasterizer();
     if (rast == NULL) {
+        pntr_set_error(PNTR_ERROR_NO_MEMORY);
         return;
     }
 
     unsigned char* buf = (unsigned char*)PNTR_MALLOC((size_t)w * (size_t)h * 4);
     if (buf == NULL) {
         nsvgDeleteRasterizer(rast);
+        pntr_set_error(PNTR_ERROR_NO_MEMORY);
         return;
     }
 
@@ -296,13 +301,13 @@ PNTR_NANOSVG_API void pntr_draw_nanosvg(pntr_image* dst, NSVGimage* svg) {
 
 PNTR_NANOSVG_API pntr_image* pntr_gen_image_nanosvg(NSVGimage* svg, float scale) {
     if (svg == NULL || scale <= 0.0f) {
-        return NULL;
+        return (pntr_image*)pntr_set_error(PNTR_ERROR_INVALID_ARGS);
     }
 
     int w = (int)(svg->width * scale);
     int h = (int)(svg->height * scale);
     if (w <= 0 || h <= 0) {
-        return NULL;
+        return (pntr_image*)pntr_set_error(PNTR_ERROR_INVALID_ARGS);
     }
 
     pntr_image* image = pntr_gen_image_color(w, h, PNTR_BLANK);

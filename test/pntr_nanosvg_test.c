@@ -62,20 +62,26 @@ int main(void) {
 
     // pntr_load_nanosvg with missing file returns NULL
     {
+        pntr_set_error(PNTR_ERROR_NONE);
         NSVGimage* svg = pntr_load_nanosvg("resources/missing.svg", "px", 96.0f);
         assert(svg == NULL);
+        assert(pntr_get_error_code() == PNTR_ERROR_FAILED_TO_OPEN);
     }
 
     // pntr_load_nanosvg_from_memory with NULL returns NULL
     {
+        pntr_set_error(PNTR_ERROR_NONE);
         NSVGimage* svg = pntr_load_nanosvg_from_memory(NULL, 0, "px", 96.0f);
         assert(svg == NULL);
+        assert(pntr_get_error_code() == PNTR_ERROR_INVALID_ARGS);
     }
 
     // pntr_gen_image_nanosvg with NULL returns NULL
     {
+        pntr_set_error(PNTR_ERROR_NONE);
         pntr_image* image = pntr_gen_image_nanosvg(NULL, 1.0f);
         assert(image == NULL);
+        assert(pntr_get_error_code() == PNTR_ERROR_INVALID_ARGS);
     }
 
     // pntr_load_image_nanosvg
