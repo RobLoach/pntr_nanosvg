@@ -214,6 +214,21 @@ int main(void) {
         pntr_unload_image(image);
     }
 
+    // pntr_gen_image_nanosvg rounds fractional sizes up
+    {
+        const char* fractional = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.5\" height=\"10.5\">"
+            "<rect x=\"0\" y=\"0\" width=\"10.5\" height=\"10.5\" fill=\"#ff0000\"/></svg>";
+        NSVGimage* svg = pntr_load_nanosvg_from_memory((const unsigned char*)fractional, (unsigned int)strlen(fractional), "px", 96.0f);
+        assert(svg != NULL);
+        pntr_image* image = pntr_gen_image_nanosvg(svg, 1.0f);
+        assert(image != NULL);
+        assert(image->width == 11);
+        assert(image->height == 11);
+        assert(is_red(image, 9, 9));
+        pntr_unload_image(image);
+        pntr_unload_nanosvg(svg);
+    }
+
     // pntr_load_image_nanosvg_from_memory with NULL returns NULL
     {
         pntr_image* image = pntr_load_image_nanosvg_from_memory(NULL, 0, "px", 96.0f);

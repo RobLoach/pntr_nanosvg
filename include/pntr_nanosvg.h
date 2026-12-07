@@ -183,6 +183,15 @@ PNTR_NANOSVG_API pntr_image* pntr_load_image_nanosvg_from_memory(const unsigned 
 extern "C" {
 #endif
 
+// Round a scaled size up so partial pixels are covered
+static int _pntr_nanosvg_ceil(float value) {
+    int result = (int)value;
+    if ((float)result < value) {
+        result++;
+    }
+    return result;
+}
+
 PNTR_NANOSVG_API NSVGimage* pntr_load_nanosvg(const char* fileName, const char* units, float dpi) {
     unsigned int bytesRead;
     unsigned char* fileData = pntr_load_file(fileName, &bytesRead);
@@ -234,17 +243,8 @@ PNTR_NANOSVG_API void pntr_draw_nanosvg_ex(pntr_image* dst, NSVGimage* svg, int 
         return;
     }
 
-    // Size of the scaled SVG, rounded up to cover partial pixels
-    float scaledWidth = svg->width * scale;
-    float scaledHeight = svg->height * scale;
-    int width = (int)scaledWidth;
-    int height = (int)scaledHeight;
-    if ((float)width < scaledWidth) {
-        width++;
-    }
-    if ((float)height < scaledHeight) {
-        height++;
-    }
+    int width = _pntr_nanosvg_ceil(svg->width * scale);
+    int height = _pntr_nanosvg_ceil(svg->height * scale);
 
     // Clip the covered area to the destination
     int x0 = posX > 0 ? posX : 0;
@@ -304,8 +304,8 @@ PNTR_NANOSVG_API pntr_image* pntr_gen_image_nanosvg(NSVGimage* svg, float scale)
         return (pntr_image*)pntr_set_error(PNTR_ERROR_INVALID_ARGS);
     }
 
-    int w = (int)(svg->width * scale);
-    int h = (int)(svg->height * scale);
+    int w = _pntr_nanosvg_ceil(svg->width * scale);
+    int h = _pntr_nanosvg_ceil(svg->height * scale);
     if (w <= 0 || h <= 0) {
         return (pntr_image*)pntr_set_error(PNTR_ERROR_INVALID_ARGS);
     }
