@@ -1,3 +1,5 @@
+// Keep assert() active in Release builds
+#undef NDEBUG
 #include <assert.h>
 #include <string.h>
 
@@ -45,7 +47,8 @@ int main(void) {
             assert(image != NULL);
             assert(image->width > 0);
             assert(image->height > 0);
-            assert(pntr_save_image(image, "tiger.png"));
+            bool saved = pntr_save_image(image, "tiger.png");
+            assert(saved);
             pntr_unload_image(image);
         }
 
